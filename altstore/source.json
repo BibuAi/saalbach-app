@@ -50,10 +50,23 @@
           "height": 2622
         }
       ],
-      "versions": [],
+      "versions": [
+        {
+          "version": "1.0.0",
+          "buildVersion": "5",
+          "date": "2026-12-15T21:45:26Z",
+          "localizedDescription": "Screenshots für AltStore, Kamera-Feinschliff\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "downloadURL": "https://github.com/BibuAi/saalbach-app/releases/download/v1.0.0/Pistenradar.ipa",
+          "size": 1119450,
+          "minOSVersion": "17.0"
+        }
+      ],
       "appPermissions": {
         "entitlements": [],
-        "privacy": {}
+        "privacy": {
+          "NSLocationWhenInUseUsageDescription": "Pistenradar zeigt deine Position auf der Pistenkarte und zeichnet deinen Skitag auf (Strecke, Höhenmeter, Liftfahrten, Topspeed). Die Daten bleiben auf deinem iPhone.",
+          "NSMotionUsageDescription": "Pistenradar nutzt den Luftdrucksensor für genauere Höhenmeter beim Tracking."
+        }
       }
     }
   ],
