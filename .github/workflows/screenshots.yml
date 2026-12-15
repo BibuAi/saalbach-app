@@ -2,9 +2,6 @@ name: Screenshots (Simulator)
 
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths: ["App/**", "project.yml", ".github/workflows/screenshots.yml"]
 
 concurrency:
   group: screenshots-${{ github.ref }}
@@ -13,16 +10,21 @@ concurrency:
 jobs:
   screenshots:
     runs-on: macos-26
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
 
-      - name: Xcode & XcodeGen
+      - name: Xcode, Abhängigkeiten, Prebuild
         run: |
           XC=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
           sudo xcode-select -s "$XC"
-          brew install xcodegen
-          xcodegen generate
+          npm ci
+          npx expo prebuild -p ios --clean --no-install
+          cd ios && pod install
 
       - name: Simulator wählen & starten
         id: sim
@@ -41,14 +43,14 @@ jobs:
           echo "udid=$UDID" >> "$GITHUB_OUTPUT"
           xcrun simctl boot "$UDID"
           xcrun simctl bootstatus "$UDID" -b
-          xcrun simctl ui "$UDID" appearance dark
+          xcrun simctl ui "$UDID" appearance light
           xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
-          xcrun simctl location "$UDID" set 47.3790,12.6340
+          xcrun simctl location "$UDID" set 47.3679,12.6380
 
-      - name: Für Simulator bauen
+      - name: Für Simulator bauen (Release, JS eingebettet)
         run: |
           set -o pipefail
-          xcodebuild -project Pistenradar.xcodeproj -scheme Pistenradar -configuration Debug \
+          xcodebuild -workspace ios/Pistenradar.xcworkspace -scheme Pistenradar -configuration Release \
             -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build \
             CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
           grep -q "\*\* BUILD SUCCEEDED \*\*" build.log
@@ -57,29 +59,32 @@ jobs:
         env:
           UDID: ${{ steps.sim.outputs.udid }}
         run: |
-          APP=build/Build/Products/Debug-iphonesimulator/Pistenradar.app
+          APP=build/Build/Products/Release-iphonesimulator/Pistenradar.app
           BID=com.bibuai.pistenradar
           xcrun simctl install "$UDID" "$APP"
           xcrun simctl privacy "$UDID" grant location "$BID" || true
           xcrun simctl privacy "$UDID" grant location-always "$BID" || true
           xcrun simctl privacy "$UDID" grant motion "$BID" || true
           mkdir -p shots
+          xcrun simctl launch "$UDID" "$BID"; sleep 15
+          xcrun simctl openurl "$UDID" "pistenradar://tracker?demo=1"; sleep 6
+          xcrun simctl terminate "$UDID" "$BID"
           shot () {
-            name=$1; wait=$2; shift 2
+            name=$1; wait=$2; url=$3
             xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-            xcrun simctl launch "$UDID" "$BID" -demoData YES -skilineIntroSeen YES "$@"
+            xcrun simctl launch "$UDID" "$BID"; sleep 4
+            [ -n "$url" ] && xcrun simctl openurl "$UDID" "$url"
             sleep "$wait"
             xcrun simctl io "$UDID" screenshot "shots/$name.png"
           }
-          shot 0-warmup 12 -startTab today
-          shot 1-heute 10 -startTab today
-          shot 2-karte 20 -startTab map
-          shot 3-lifte 8 -startTab lifts
-          shot 4-tracker 6 -startTab tracker
-          shot 5-skitag 14 -startTab tracker -openLatestDay YES
-          shot 6-flyover 18 -startTab tracker -openLatestDay YES -openFlyover YES
-          shot 7-mehr 5 -startTab more
-          rm shots/0-warmup.png
+          shot 1-heute 8 ""
+          shot 2-karte 18 "pistenradar://map"
+          shot 3-route 8 "pistenradar://route?to=v-saalbach"
+          shot 4-lifte 6 "pistenradar://status"
+          shot 5-tracker 6 "pistenradar://tracker"
+          shot 6-skitag 14 "pistenradar://day/latest"
+          shot 7-flyover 20 "pistenradar://flyover/latest"
+          shot 8-wetter 6 "pistenradar://weather"
           ls -la shots
 
       - uses: actions/upload-artifact@v4

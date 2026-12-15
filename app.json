@@ -1,0 +1,66 @@
+{
+  "expo": {
+    "name": "Pistenradar",
+    "slug": "pistenradar",
+    "version": "2.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "pistenradar",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#F4F4F5",
+    "ios": {
+      "bundleIdentifier": "com.bibuai.pistenradar",
+      "buildNumber": "6",
+      "supportsTablet": false,
+      "infoPlist": {
+        "CFBundleDevelopmentRegion": "de",
+        "CFBundleLocalizations": ["de"],
+        "NSLocationWhenInUseUsageDescription": "Pistenradar zeigt deine Position auf der Karte, findet den schnellsten Weg und zeichnet deinen Skitag auf.",
+        "NSLocationAlwaysAndWhenInUseUsageDescription": "Damit der Tracker deinen Skitag auch bei gesperrtem Bildschirm aufzeichnet.",
+        "NSMotionUsageDescription": "Der Höhenmesser (Barometer) macht die Höhenmeter deines Skitags genauer.",
+        "ITSAppUsesNonExemptEncryption": false
+      }
+    },
+    "android": {
+      "package": "com.bibuai.pistenradar",
+      "adaptiveIcon": {
+        "backgroundColor": "#FFFFFF",
+        "foregroundImage": "./assets/images/icon.png"
+      }
+    },
+    "web": {
+      "output": "single",
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#FFFFFF",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 120
+        }
+      ],
+      [
+        "expo-location",
+        {
+          "isIosBackgroundLocationEnabled": true,
+          "locationWhenInUsePermission": "Pistenradar zeigt deine Position auf der Karte, findet den schnellsten Weg und zeichnet deinen Skitag auf.",
+          "locationAlwaysAndWhenInUsePermission": "Damit der Tracker deinen Skitag auch bei gesperrtem Bildschirm aufzeichnet."
+        }
+      ],
+      [
+        "expo-sensors",
+        {
+          "motionPermission": "Der Höhenmesser (Barometer) macht die Höhenmeter deines Skitags genauer."
+        }
+      ],
+      "expo-sqlite"
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}

@@ -1,51 +1,49 @@
 # Pistenradar – Saalbach Hinterglemm
 
-Inoffizielle iOS-App für den **Skicircus Saalbach Hinterglemm Leogang Fieberbrunn**. Sie soll besser sein als die offizielle App: schneller, mit echtem Tracker und modernem Liquid-Glass-Design.
+Inoffizielle iOS-App für den **Skicircus Saalbach Hinterglemm Leogang Fieberbrunn** – gebaut mit Expo (React Native), heller Look in Saalbach-Rot.
 
 ## Features
 
-- **Live-Status** aller Lifte, Pisten und Hütten (geöffnet/geschlossen), alle 5 Minuten aktualisiert
-- **3D-Pistenkarte**: Pisten nach Schwierigkeit, Lifte nach Live-Status, Hütten. Stile *Karte*, *Satellit 3D* (echtes Gelände), *Topo*. Lifte und Pisten antippen für Details
-- **GPS-Tracker** mit Barometer: Abfahrten, Höhenmeter, Pisten-km, Topspeed, Skizeit. Erkennt automatisch, **welchen Lift** du fährst. Läuft im Hintergrund und setzt nach einem App-Neustart fort
-- **3D-Flyover**: Kamerafahrt über echtes Satellitengelände entlang deines Skitags
-- Höhenprofil, Saisonstatistik, teilbare **Story-Karte**
-- **Wetter** Tal (1003 m) und Berg (Schattberg, 2020 m): Neuschnee, 0°-Grenze, 7-Tage-Prognose
-- **Webcams** (Panomax, feratel, Livestreams)
-- **Skiline**: In-App-Login für deine Skipass-Höhenmeter
-- Liquid Glass ab iOS 26, läuft ab iOS 17
+- **Heute**: Live-Status als Tick-Ring (ein Strich pro Lift), offene Pisten-km nach Farbe, Liftschluss-Countdown, Wetter Berg/Tal, Neuschnee, Webcams, Bereiche
+- **Pisten-Navigation**: schnellster Weg zu Ort, Gipfel, Talstation oder Hütte über das echte Pisten-/Liftnetz (OSM + EU-DEM-Höhen). Gesperrte Lifte/Pisten werden live umfahren, Lifte, die bei Ankunft schon zu sind, ebenso. **Heimweg** mit einem Tipp
+- **Karte**: helle Apple-Karte mit Pisten (blau/rot/schwarz, gesperrt gestrichelt), Liften mit Live-Status, Hütten; Satellit-3D, Route als rote Linie
+- **Lifte & Pisten**: alle Lifte nach Bereich, Pistennummern, Hütten mit Entfernung; Detailseiten mit Höhenprofil und Trasse
+- **Tracker**: GPS + Barometer, Abfahrten/Liftfahrten automatisch erkannt (inkl. Mittelstationen), Tiefenmeter, Topspeed; Skitag mit Höhenprofil und **3D-Flug**; Saisonstatistik
+- Wetter (5 Tage, Höhenlineal mit Nullgradgrenze), Webcams, Skiline (Login direkt bei skiline.cc)
 
 ## Installieren mit AltStore / SideStore
 
-1. AltStore (oder SideStore) öffnen → **Quellen** → **+**
-2. Diese URL einfügen:
+1. AltStore → **Quellen** → **+**
+2. URL einfügen:
 
    ```
    https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/source.json
    ```
 
-3. In der Quelle **Pistenradar** → **Installieren**
+3. **Pistenradar** → **Installieren**. Updates kommen automatisch.
 
-Neue Versionen erscheinen automatisch als Update in AltStore.
-
-## Entwicklung
-
-Das Projekt wird mit [XcodeGen](https://github.com/yonaskolb/XcodeGen) erzeugt:
+## Entwickeln mit dem Dev-Server (ohne Build)
 
 ```sh
-brew install xcodegen
-xcodegen generate
-open Pistenradar.xcodeproj
+npm install
+npx expo start
 ```
 
-**Release:** Tag pushen (`git tag -a v1.1.0 -m "Neu: …" && git push --tags`). GitHub Actions baut dann die unsignierte IPA, legt ein Release an und trägt die Version in `altstore/source.json` ein.
+QR-Code mit der Kamera scannen → öffnet in **Expo Go** (App Store, SDK 58). Änderungen sind sofort am iPhone sichtbar, funktioniert auch unter Windows.
 
-**Kartendaten aktualisieren:** `python tools/build_geodata.py` (OpenStreetMap über Overpass) erzeugt `App/Resources/resort.json` neu.
+In Expo Go läuft der Tracker nur bei geöffneter App (Hintergrund-GPS gibt es nur in der installierten IPA). Zum Testen ohne Skigebiet: Tracker → „Demo-Skitag erzeugen“.
 
-## Datenquellen
+`npx expo start --web` zeigt eine Web-Vorschau (Karte als vereinfachter Pistenplan).
 
-- Live-Status: Intermaps (öffentliche Daten der Skicircus-Pistenkarte)
-- Pisten- und Liftgeometrie: © OpenStreetMap-Mitwirkende, ODbL
-- Topo-Karte: © OpenTopoMap, CC-BY-SA
-- Wetter: [Open-Meteo.com](https://open-meteo.com), CC BY 4.0
+Vor dem Commit: `npx tsc --noEmit` und `npx expo lint`.
 
-Nicht verbunden mit den Saalbacher Bergbahnen, dem Tourismusverband oder Skiline.
+## Release
+
+Tag pushen: `git tag -a v2.1.0 -m "Neu: …" && git push --tags`. GitHub Actions macht `expo prebuild`, baut die unsignierte IPA, legt das Release an und trägt die Version in `altstore/source.json` ein. Screenshots aus dem Simulator: Workflow „Screenshots“ manuell starten.
+
+## Daten
+
+- `python tools/build_geodata.py` erzeugt `src/data/resort.json` (Karte) und `src/data/graph.json` (Routing-Graph) aus OpenStreetMap (Overpass) und EU-DEM-Höhen (OpenTopoData).
+- Live-Status: Intermaps · Wetter: Open-Meteo (CC BY 4.0) · Geometrie: © OpenStreetMap-Mitwirkende (ODbL) · Höhen: EU-DEM
+
+Die native SwiftUI-Version 1 liegt im Branch `native-swift`.

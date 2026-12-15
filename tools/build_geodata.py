@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Baut App/Resources/resort.json aus OpenStreetMap (Geometrie) + Intermaps (Schlüssel).
+"""Baut src/data/resort.json (Karte) und src/data/graph.json (Routing) aus OpenStreetMap + Intermaps.
 
 Aufruf:  python tools/build_geodata.py
 Die App lädt den Live-Status zur Laufzeit; diese Datei liefert nur Linien/Positionen
@@ -9,13 +9,15 @@ import json, math, re, sys, unicodedata, urllib.parse, urllib.request
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-OUT = ROOT / "App" / "Resources" / "resort.json"
+OUT = ROOT / "src" / "data" / "resort.json"
+GRAPH_OUT = ROOT / "src" / "data" / "graph.json"
+ELEV_URL = "https://api.open-meteo.com/v1/elevation"
 LIVE_URL = "https://winter.intermaps.com/saalbach_hinterglemm_leogang_fieberbrunn/data?lang=de"
 OVERPASS_MIRRORS = ["https://overpass-api.de/api/interpreter",
                     "https://overpass.private.coffee/api/interpreter",
                     "https://overpass.kumi.systems/api/interpreter",
                     "https://overpass-api.de/api/interpreter"]
-UA = {"User-Agent": "pistenradar-build/1.0"}
+UA = {"User-Agent": "pistenradar-build/2.0"}
 
 # Großer Rahmen (inkl. zellamseeXpress), Kern-Rahmen für Pisten/Hütten
 BBOX = (47.30, 12.45, 47.52, 12.84)
@@ -90,6 +92,178 @@ def simplify(pts, eps=4.0):
     return [pts[0], pts[-1]]
 
 
+# ---------------------------------------------------------------- Routing-Graph
+def elevations(points):
+    """DEM-Höhe: EU-DEM 25 m (OpenTopoData, 1 Anfrage/s), Fallback Open-Meteo. Mit Cache."""
+    import time
+    cache_file = ROOT / "tools" / ".cache" / "elevation.json"
+    cache = json.loads(cache_file.read_text(encoding="utf-8")) if cache_file.exists() else {}
+    key = lambda p: f"{p[0]:.5f},{p[1]:.5f}"
+    todo = [p for p in points if key(p) not in cache]
+    todo = list({key(p): p for p in todo}.values())
+    print(f"Höhen: {len(points)} Punkte, {len(todo)} neu")
+    for i in range(0, len(todo), 100):
+        chunk = todo[i:i + 100]
+        locs = "|".join(key(p) for p in chunk)
+        for attempt in range(8):
+            try:
+                url = "https://api.opentopodata.org/v1/eudem25m?" + urllib.parse.urlencode({"locations": locs})
+                res = fetch(url)["results"]
+                vals = [r["elevation"] for r in res]
+                if any(v is None for v in vals):
+                    raise ValueError("Lücke im DEM")
+                break
+            except Exception as ex:
+                print("opentopodata", ex)
+                try:
+                    url = ELEV_URL + "?" + urllib.parse.urlencode({
+                        "latitude": ",".join(f"{p[0]:.5f}" for p in chunk),
+                        "longitude": ",".join(f"{p[1]:.5f}" for p in chunk)})
+                    vals = fetch(url)["elevation"]
+                    break
+                except Exception as ex2:
+                    print("open-meteo", ex2)
+                    time.sleep(10 + attempt * 20)
+        else:
+            sys.exit("Keine Höhendaten erreichbar")
+        for p, v in zip(chunk, vals):
+            cache[key(p)] = v
+        cache_file.write_text(json.dumps(cache), encoding="utf-8")
+        print(f"  {min(i + 100, len(todo))}/{len(todo)}")
+        time.sleep(1.2)
+    return [cache[key(p)] for p in points]
+
+
+def path_len(pts):
+    return sum(dist_m(pts[i], pts[i + 1]) for i in range(len(pts) - 1))
+
+
+def build_graph(raw_lifts, raw_pistes, huts):
+    """Knoten = Kreuzungen/Enden von Pisten + Liftstationen. Kanten:
+    piste (bergab gerichtet nach DEM), lift (Tal -> Berg), walk (kurze Übergänge)."""
+    use = {}
+    coord = {}
+    for _, _, nodes, pts in raw_pistes:
+        for i, (nid, p) in enumerate(zip(nodes, pts)):
+            use[nid] = use.get(nid, 0) + (2 if i in (0, len(nodes) - 1) else 1)
+            coord[nid] = p
+    stations = []  # (lift-index, 'bottom'|'top', [lat, lon])
+    for li, (_, _, nodes, pts) in enumerate(raw_lifts):
+        stations.append((li, 0, pts[0]))
+        stations.append((li, 1, pts[-1]))
+    # Pistenknoten nahe einer Liftstation werden Kreuzungen (Einstieg/Ausstieg)
+    near_station = set()
+    for _, _, nodes, pts in raw_pistes:
+        for _, _, sp in stations:
+            best, bd = None, 150.0
+            for nid, p in zip(nodes, pts):
+                d = dist_m(p, sp)
+                if d < bd:
+                    best, bd = nid, d
+            if best is not None:
+                near_station.add(best)
+    junction = {n for n, c in use.items() if c >= 2} | near_station
+
+    node_ids, nodes_out = {}, []
+    def nid_for(key, p):
+        if key not in node_ids:
+            node_ids[key] = len(nodes_out)
+            nodes_out.append([round(p[0], 5), round(p[1], 5)])
+        return node_ids[key]
+
+    segs = []  # (a, b, pts, kind, ref, diff)
+    for ref, diff, nodes, pts in raw_pistes:
+        start = 0
+        for i in range(1, len(nodes)):
+            if nodes[i] in junction or i == len(nodes) - 1:
+                a, b = nid_for(nodes[start], pts[start]), nid_for(nodes[i], pts[i])
+                if a != b:
+                    segs.append((a, b, pts[start:i + 1], "p", ref, diff))
+                start = i
+    lift_nodes = []
+    for key, kind, nodes, pts in raw_lifts:
+        a = nid_for(("L", key, nodes[0]), pts[0])
+        b = nid_for(("L", key, nodes[-1]), pts[-1])
+        lift_nodes.append((a, b))
+        segs.append((a, b, [pts[0], pts[-1]], "l", key, kind))
+
+    ele = elevations(nodes_out)
+    for i, e in enumerate(ele):
+        nodes_out[i].append(round(e))
+
+    edges = []
+    def add(a, b, kind, pts, ref=None, extra=None):
+        e = {"a": a, "b": b, "k": kind, "m": round(path_len(pts))}
+        if ref:
+            e["r"] = ref
+        if extra:
+            e["d"] = extra
+        if kind != "w":
+            e["g"] = [[round(p[0], 5), round(p[1], 5)] for p in simplify(pts, 6.0)]
+        edges.append(e)
+
+    for a, b, pts, kind, ref, extra in segs:
+        if kind == "l":
+            if ele[a] > ele[b] + 15:  # falsch herum gezeichnet
+                a, b, pts = b, a, pts[::-1]
+            add(a, b, "l", pts, ref, extra)
+            continue
+        dh = ele[a] - ele[b]
+        if dh >= 6:
+            add(a, b, "p", pts, ref, extra)
+        elif dh <= -6:
+            add(b, a, "p", pts[::-1], ref, extra)
+        else:  # flach: beide Richtungen (Ziehwege, Querungen)
+            add(a, b, "p", pts, ref, extra)
+            add(b, a, "p", pts[::-1], ref, extra)
+
+    # Übergänge: Liftstation <-> nahe Pistenknoten, Lücken zwischen Pisten
+    piste_nodes = sorted({e["a"] for e in edges if e["k"] == "p"} | {e["b"] for e in edges if e["k"] == "p"})
+    station_nodes = {n for pair in lift_nodes for n in pair}
+    grid = {}
+    for n in piste_nodes:
+        lat, lon = nodes_out[n][0], nodes_out[n][1]
+        grid.setdefault((int(lat * 500), int(lon * 300)), []).append(n)
+    def near(n, radius):
+        lat, lon = nodes_out[n][0], nodes_out[n][1]
+        gy, gx = int(lat * 500), int(lon * 300)
+        for dy in (-1, 0, 1):
+            for dx in (-1, 0, 1):
+                for m in grid.get((gy + dy, gx + dx), []):
+                    if m != n:
+                        d = dist_m(nodes_out[n], nodes_out[m])
+                        if d <= radius:
+                            yield m, d
+    seen = set()
+    def walk(a, b, d):
+        if (a, b) in seen:
+            return
+        seen.add((a, b))
+        edges.append({"a": a, "b": b, "k": "w", "m": round(d)})
+    for s in station_nodes:
+        cand = sorted(near(s, 220), key=lambda x: x[1])[:6]
+        for m, d in cand:
+            walk(s, m, d)
+            walk(m, s, d)
+    for n in piste_nodes:
+        for m, d in near(n, 35):
+            walk(n, m, d)
+    # Im Ort zu Fuß zwischen Talstationen (z. B. Saalbach: Kohlmais <-> Schattberg X-press)
+    bottoms = [a for a, b in lift_nodes if ele[a] < 1200]
+    for i, a in enumerate(bottoms):
+        for b in bottoms[i + 1:]:
+            d = dist_m(nodes_out[a], nodes_out[b])
+            if 0 < d < 700:
+                walk(a, b, d)
+                walk(b, a, d)
+
+    hut_nodes = {}
+    for h in huts:
+        best = sorted(((dist_m([h["lat"], h["lon"]], nodes_out[n]), n) for n in piste_nodes + sorted(station_nodes)))[:3]
+        hut_nodes[h["key"]] = [n for d, n in best if d < 250]
+    return {"nodes": nodes_out, "edges": edges, "huts": hut_nodes}
+
+
 def main():
     live = fetch(LIVE_URL)
     live_lifts = {live_lift_key(l["popup"]["title"]): l["popup"]["title"] for l in live["lifts"]}
@@ -104,17 +278,23 @@ def main():
   nwr["amenity"~"restaurant|cafe|bar|pub|biergarten"]({s},{w},{n},{e});
   nwr["tourism"="alpine_hut"]({s},{w},{n},{e});
 );
-out tags geom;"""
+out body geom;"""
     body = urllib.parse.urlencode({"data": q}).encode()
+    cache = ROOT / "tools" / ".cache" / "osm.json"
     osm = None
-    for mirror in OVERPASS_MIRRORS:
+    if "--cached" in sys.argv and cache.exists():
+        osm = json.loads(cache.read_text(encoding="utf-8"))
+    for mirror in ([] if osm else OVERPASS_MIRRORS):
         try:
             osm = fetch(mirror, body)["elements"]
+            cache.parent.mkdir(parents=True, exist_ok=True)
+            cache.write_text(json.dumps(osm), encoding="utf-8")
             break
         except Exception as ex:  # Overpass ist oft überlastet -> nächster Spiegel
             print(f"{mirror}: {ex}")
     if osm is None:
         sys.exit("Overpass nicht erreichbar")
+    raw_lifts, raw_pistes = [], []
 
     lifts, pistes, huts = [], [], []
     matched_lifts = set()
@@ -137,6 +317,7 @@ out tags geom;"""
                 continue
             pts = [[round(p["lat"], 5), round(p["lon"], 5)] for p in geom]
             matched_lifts.add(key)
+            raw_lifts.append((key, t["aerialway"], el["nodes"], pts))
             lifts.append({"key": key, "name": name or live_lifts[key], "kind": t["aerialway"],
                           "pts": simplify(pts, 2.0)})
         elif el["type"] == "way" and t.get("piste:type") == "downhill" and geom:
@@ -149,6 +330,7 @@ out tags geom;"""
                 ref = ref.split(",")[0].strip()
             if ref and ref not in live_slopes:
                 ref = None
+            raw_pistes.append((ref, t.get("piste:difficulty") or "unknown", el["nodes"], pts))
             pistes.append({"ref": ref, "diff": t.get("piste:difficulty") or "unknown",
                            "name": t.get("piste:name") or t.get("name"),
                            "pts": simplify(pts, 4.0)})
@@ -175,6 +357,9 @@ out tags geom;"""
     out = {"source": "© OpenStreetMap contributors (ODbL)", "lifts": lifts, "pistes": pistes, "huts": huts}
     OUT.parent.mkdir(parents=True, exist_ok=True)
     OUT.write_text(json.dumps(out, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    graph = build_graph(raw_lifts, raw_pistes, huts)
+    GRAPH_OUT.write_text(json.dumps(graph, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    print(f"graph: {len(graph['nodes'])} Knoten, {len(graph['edges'])} Kanten, {GRAPH_OUT.stat().st_size // 1024} KB")
     missing = sorted(set(live_lifts) - matched_lifts)
     print(f"lifts {len(lifts)} (live {len(live_lifts)}), pistes {len(pistes)}, huts {len(huts)}/{len(live_huts)}")
     print("ohne Geometrie:", [live_lifts[k] for k in missing])

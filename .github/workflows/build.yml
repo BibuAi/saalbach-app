@@ -4,7 +4,7 @@ on:
   push:
     branches: [main]
     tags: ["v*"]
-    paths-ignore: ["altstore/source.json", "**.md"]
+    paths-ignore: ["altstore/**", "**.md"]
   pull_request:
   workflow_dispatch:
 
@@ -16,23 +16,36 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  build:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npx tsc --noEmit
+      - run: npx expo lint
+      - run: npx expo export -p ios --output-dir /tmp/export
+
+  ios:
+    needs: check
     runs-on: macos-26
-    timeout-minutes: 40
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
 
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+
       - name: Neuestes Xcode wählen
         run: |
-          ls -d /Applications/Xcode*.app
           XC=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
           sudo xcode-select -s "$XC"
           xcodebuild -version
-
-      - name: XcodeGen
-        run: |
-          brew install xcodegen
-          xcodegen generate
 
       - name: Version bestimmen
         id: ver
@@ -40,34 +53,40 @@ jobs:
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
             echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
           else
-            echo "version=0.0.${{ github.run_number }}" >> "$GITHUB_OUTPUT"
+            echo "version=$(node -p "require('./app.json').expo.version")" >> "$GITHUB_OUTPUT"
           fi
           echo "build=${{ github.run_number }}" >> "$GITHUB_OUTPUT"
 
-      - name: Bauen (unsigniert)
+      - name: Abhängigkeiten & Prebuild (CNG)
+        run: |
+          npm ci
+          node tools/set_version.js "${{ steps.ver.outputs.version }}" "${{ steps.ver.outputs.build }}"
+          npx expo prebuild -p ios --clean --no-install
+          cd ios && pod install
+
+      - name: Bauen (Release, unsigniert)
         run: |
           set -o pipefail
           xcodebuild \
-            -project Pistenradar.xcodeproj \
+            -workspace ios/Pistenradar.xcworkspace \
             -scheme Pistenradar \
             -configuration Release \
             -sdk iphoneos \
             -destination 'generic/platform=iOS' \
             -derivedDataPath build \
-            MARKETING_VERSION=${{ steps.ver.outputs.version }} \
-            CURRENT_PROJECT_VERSION=${{ steps.ver.outputs.build }} \
             CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY="" \
-            build 2>&1 | tee build.log | grep -E "error:|warning: .*deprecated|\*\* BUILD" || true
+            build 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
           grep -q "\*\* BUILD SUCCEEDED \*\*" build.log
 
       - name: Fehlerprotokoll
         if: failure()
-        run: grep -E "error:" -A3 build.log | head -150 || tail -200 build.log
+        run: (grep -E "error:" -B2 -A3 build.log | head -150) || tail -200 build.log
 
       - name: IPA packen
         run: |
           mkdir -p Payload
           cp -R build/Build/Products/Release-iphoneos/Pistenradar.app Payload/
+          /usr/libexec/PlistBuddy -c "Print" Payload/Pistenradar.app/Info.plist | head -60
           zip -qry Pistenradar.ipa Payload
           ls -lh Pistenradar.ipa
 
@@ -88,6 +107,7 @@ jobs:
           gh release create "$TAG" Pistenradar.ipa --title "Pistenradar ${TAG}" --notes "$NOTES" || \
             gh release upload "$TAG" Pistenradar.ipa --clobber
           URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/${TAG}/Pistenradar.ipa"
+          git stash --include-untracked || true
           git fetch origin main
           git checkout -B main origin/main
           python3 tools/update_source.py --app Payload/Pistenradar.app --ipa Pistenradar.ipa --url "$URL" --notes "$NOTES"

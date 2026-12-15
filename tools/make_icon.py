@@ -1,55 +1,43 @@
-"""Erzeugt das App-Icon (1024x1024) und Store-Grafiken."""
-import math, sys
+#!/usr/bin/env python3
+"""App-Icon im weißen Saalbach-Stil: rote Bergsilhouette, Radar-Bögen, anthrazite Höhenlinien."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 
-ROOT = Path(__file__).resolve().parent.parent
+ROOT = Path(__file__).resolve().parent.parent / "assets" / "images"
+RED = (226, 35, 26, 255)
+INK = (28, 29, 31, 255)
 S = 1024
 
-def lerp(a, b, t): return tuple(int(a[i] + (b[i] - a[i]) * t) for i in range(3))
 
-def icon():
-    img = Image.new("RGB", (S, S))
-    px = img.load()
-    top, mid, bot = (6, 14, 44), (22, 70, 150), (70, 30, 120)
-    for y in range(S):
-        for x in range(S):
-            t = y / S
-            c = lerp(top, mid, t / 0.6) if t < 0.6 else lerp(mid, bot, (t - 0.6) / 0.4)
-            # radialer Glanz oben rechts
-            d = math.hypot(x - S * 0.72, y - S * 0.28) / S
-            g = max(0.0, 0.35 - d) * 1.4
-            px[x, y] = tuple(min(255, int(v + 255 * g * w)) for v, w in zip(c, (0.35, 0.6, 1.0)))
-    draw = ImageDraw.Draw(img, "RGBA")
-    # Radar-Ringe
-    cx, cy = S * 0.5, S * 0.56
-    for r, a in [(430, 40), (330, 55), (230, 70)]:
-        draw.ellipse([cx - r, cy - r, cx + r, cy + r], outline=(140, 210, 255, a), width=6)
-    # Berge
-    back = [(0, 760), (180, 520), (300, 610), (470, 330), (640, 560), (760, 450), (1024, 700), (1024, 1024), (0, 1024)]
-    draw.polygon(back, fill=(20, 40, 90, 255))
-    front = [(0, 860), (220, 600), (380, 720), (560, 470), (760, 720), (900, 620), (1024, 760), (1024, 1024), (0, 1024)]
-    draw.polygon(front, fill=(232, 242, 255, 255))
-    # Schattenseite
-    draw.polygon([(560, 470), (760, 720), (900, 620), (1024, 760), (1024, 1024), (600, 1024)], fill=(170, 195, 235, 255))
-    draw.polygon([(560, 470), (520, 560), (600, 540), (640, 600), (700, 640)], fill=(255, 255, 255, 255))
-    # Leuchtende Spur
-    trail = [(560, 480), (520, 560), (600, 620), (500, 700), (580, 780), (470, 870), (540, 960)]
-    glow = Image.new("RGBA", (S, S), (0, 0, 0, 0))
-    gd = ImageDraw.Draw(glow)
-    gd.line(trail, fill=(255, 120, 20, 255), width=46, joint="curve")
-    glow = glow.filter(ImageFilter.GaussianBlur(22))
-    img.paste(glow, (0, 0), glow)
-    draw = ImageDraw.Draw(img, "RGBA")
-    draw.line(trail, fill=(255, 140, 30, 255), width=22, joint="curve")
-    draw.line(trail, fill=(255, 220, 160, 255), width=8, joint="curve")
-    # Punkt (Position)
-    draw.ellipse([520, 920, 560, 960], fill=(255, 255, 255, 255))
-    draw.ellipse([490, 890, 590, 990], outline=(255, 160, 60, 200), width=8)
-    return img
+def mark(size, bg, rings=True):
+    k = 4  # Supersampling
+    W = size * k
+    im = Image.new("RGBA", (W, W), bg)
+    d = ImageDraw.Draw(im)
+    u = W / 1024
+    cx, cy = 512 * u, 560 * u
+    if rings:  # Radar-/Höhenlinien-Ringe
+        for i, r in enumerate((170, 260, 350, 440)):
+            g = 214 + i * 10
+            d.ellipse([cx - r * u, cy - r * u, cx + r * u, cy + r * u], outline=(g, g, g + 2, 255), width=int(6 * u))
+    # Zwei Gipfel: anthrazit hinten, rot vorne – klare Flächen
+    d.polygon([(250 * u, 720 * u), (430 * u, 440 * u), (610 * u, 720 * u)], fill=INK)
+    d.polygon([(380 * u, 720 * u), (600 * u, 330 * u), (820 * u, 720 * u)], fill=RED)
+    # Radar-Punkt am Gipfel
+    r = 30 * u
+    d.ellipse([600 * u - r, 250 * u - r, 600 * u + r, 250 * u + r], fill=INK)
+    return im.resize((size, size), Image.LANCZOS)
+
+
+def main():
+    ROOT.mkdir(parents=True, exist_ok=True)
+    icon = mark(S, (255, 255, 255, 255)).convert("RGB")
+    icon.save(ROOT / "icon.png")
+    splash = mark(512, (255, 255, 255, 0), rings=False)
+    splash.save(ROOT / "splash-icon.png")
+    icon.resize((48, 48), Image.LANCZOS).save(ROOT / "favicon.png")
+    print("ok")
+
 
 if __name__ == "__main__":
-    im = icon()
-    im.save(ROOT / "App/Resources/Assets.xcassets/AppIcon.appiconset/icon.png")
-    im.resize((512, 512), Image.LANCZOS).save(ROOT / "altstore/icon.png")
-    print("ok")
+    main()
