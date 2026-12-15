@@ -53,6 +53,7 @@ enum Fmt {
     }
     static func temp(_ c: Double) -> String { String(format: "%.0f°", c) }
     static func relative(_ d: Date) -> String {
+        if abs(d.timeIntervalSinceNow) < 60 { return "gerade eben" }
         let f = RelativeDateTimeFormatter()
         f.locale = Locale(identifier: "de_AT")
         f.unitsStyle = .short

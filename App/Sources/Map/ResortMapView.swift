@@ -74,8 +74,8 @@ struct ResortMapView: UIViewRepresentable {
         context.coordinator.apply(to: map, parent: self, force: true)
         if interactive && focus == nil {
             // Leicht geneigte 3D-Ansicht über dem Glemmtal
-            map.camera = MKMapCamera(lookingAtCenter: CLLocationCoordinate2D(latitude: 47.405, longitude: 12.64),
-                                     fromDistance: 26_000, pitch: 55, heading: 0)
+            map.camera = MKMapCamera(lookingAtCenter: CLLocationCoordinate2D(latitude: 47.372, longitude: 12.64),
+                                     fromDistance: 24_000, pitch: 55, heading: 0)
         }
         return map
     }

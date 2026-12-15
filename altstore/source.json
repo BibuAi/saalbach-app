@@ -5,7 +5,9 @@
   "iconURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/icon.png",
   "website": "https://github.com/BibuAi/saalbach-app",
   "tintColor": "#59C7FF",
-  "featuredApps": ["com.bibuai.pistenradar"],
+  "featuredApps": [
+    "com.bibuai.pistenradar"
+  ],
   "apps": [
     {
       "name": "Pistenradar",
@@ -16,7 +18,38 @@
       "iconURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/icon.png",
       "tintColor": "#59C7FF",
       "category": "lifestyle",
-      "screenshots": [],
+      "screenshots": [
+        {
+          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/1-heute.png",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/2-karte.png",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/5-skitag.png",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/6-flyover.png",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/3-lifte.png",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/4-tracker.png",
+          "width": 1206,
+          "height": 2622
+        }
+      ],
       "versions": [],
       "appPermissions": {
         "entitlements": [],
@@ -24,5 +57,6 @@
       }
     }
   ],
-  "news": []
+  "news": [],
+  "headerURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/2-karte.png"
 }
