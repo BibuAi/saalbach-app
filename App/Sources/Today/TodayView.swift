@@ -88,7 +88,7 @@ struct TodayView: View {
                 if let s = snap {
                     HStack(spacing: 10) {
                         miniTag("\(s.openSlopes.count) Pisten", "flag.checkered")
-                        miniTag("\(s.openHuts) Hütten offen", "fork.knife")
+                        miniTag("\(s.openHuts) Hütten", "fork.knife")
                         miniTag("\(s.webcams.count) Cams", "video.fill")
                     }
                 }
@@ -119,6 +119,8 @@ struct TodayView: View {
     private func miniTag(_ text: String, _ icon: String) -> some View {
         Label(text, systemImage: icon)
             .font(.caption.weight(.semibold))
+            .lineLimit(1)
+            .fixedSize()
             .padding(.horizontal, 10).padding(.vertical, 6)
             .glassCapsule(interactive: false)
     }

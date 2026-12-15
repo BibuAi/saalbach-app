@@ -5,7 +5,7 @@ struct MapScreen: View {
     @EnvironmentObject private var resort: ResortStore
     @EnvironmentObject private var tracker: TrackingManager
     @EnvironmentObject private var appState: AppState
-    @AppStorage("mapStyle") private var styleRaw = MapStyleOption.standard.rawValue
+    @AppStorage("mapStyle") private var styleRaw = MapStyleOption.satellite.rawValue
     @AppStorage("mapShowClosed") private var showClosed = true
     @AppStorage("mapShowHuts") private var showHuts = true
     @State private var selection: MapSelection?
