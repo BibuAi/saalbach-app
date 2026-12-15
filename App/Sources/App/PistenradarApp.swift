@@ -41,6 +41,17 @@ final class AppState: ObservableObject {
     @Published var tab: Tab = .today
     @Published var mapFocus: MapFocus?
 
+    init() {
+        // Startparameter `-startTab map` (für Screenshots)
+        switch UserDefaults.standard.string(forKey: "startTab") {
+        case "map": tab = .map
+        case "lifts": tab = .lifts
+        case "tracker": tab = .tracker
+        case "more": tab = .more
+        default: tab = .today
+        }
+    }
+
     func showOnMap(_ focus: MapFocus) {
         mapFocus = focus
         tab = .map
@@ -52,8 +63,11 @@ struct MapFocus: Equatable {
     let liftKey: String?
     let pisteRef: String?
     let coordinate: (Double, Double)?
+    var overview: Bool = false
 
     static func == (a: MapFocus, b: MapFocus) -> Bool { a.id == b.id }
+
+    static var overviewFocus: MapFocus { MapFocus(liftKey: nil, pisteRef: nil, coordinate: nil, overview: true) }
 
     static func lift(_ key: String) -> MapFocus { MapFocus(liftKey: key, pisteRef: nil, coordinate: nil) }
     static func piste(_ ref: String) -> MapFocus { MapFocus(liftKey: nil, pisteRef: ref, coordinate: nil) }
@@ -63,6 +77,7 @@ struct MapFocus: Equatable {
 struct RootView: View {
     @EnvironmentObject private var appState: AppState
     @EnvironmentObject private var tracker: TrackingManager
+    @Environment(\.modelContext) private var context
 
     var body: some View {
         TabView(selection: $appState.tab) {
@@ -85,6 +100,7 @@ struct RootView: View {
                 .tag(AppState.Tab.more)
         }
         .modifier(TrackerAccessory())
+        .task { DemoData.insertIfNeeded(context: context) }
     }
 }
 

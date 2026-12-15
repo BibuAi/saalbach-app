@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 import SwiftData
 import CoreLocation
 
@@ -39,6 +40,13 @@ struct TrackerScreen: View {
                 Button("Weiter aufzeichnen", role: .cancel) {}
             }
             .onReceive(tick) { now = $0 }
+            .task {
+                // Startparameter `-openLatestDay YES` (für Screenshots)
+                if UserDefaults.standard.bool(forKey: "openLatestDay") {
+                    try? await Task.sleep(for: .milliseconds(600))
+                    savedDay = days.first
+                }
+            }
         }
     }
 

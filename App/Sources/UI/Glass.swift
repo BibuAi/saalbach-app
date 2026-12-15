@@ -139,7 +139,6 @@ struct AlpineBackground: View {
 
 // MARK: - 3D-Neigung über den Bewegungssensor
 
-@MainActor
 final class TiltManager: ObservableObject {
     static let shared = TiltManager()
     @Published var pitch: Double = 0

@@ -1,0 +1,88 @@
+name: Screenshots (Simulator)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["App/**", "project.yml", ".github/workflows/screenshots.yml"]
+
+concurrency:
+  group: screenshots-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screenshots:
+    runs-on: macos-26
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Xcode & XcodeGen
+        run: |
+          XC=$(ls -d /Applications/Xcode_*.app | grep -v -i beta | sort -V | tail -1)
+          sudo xcode-select -s "$XC"
+          brew install xcodegen
+          xcodegen generate
+
+      - name: Simulator wählen & starten
+        id: sim
+        run: |
+          UDID=$(xcrun simctl list devices available -j | python3 -c '
+          import json,sys,re
+          d=json.load(sys.stdin)["devices"]
+          best=None
+          for rt,devs in d.items():
+              if "iOS" not in rt: continue
+              ver=tuple(int(x) for x in re.findall(r"\d+", rt.split("iOS")[-1]))
+              for x in devs:
+                  if x["name"].startswith("iPhone") and "Pro" in x["name"] and "Max" not in x["name"]:
+                      if best is None or ver > best[0]: best=(ver,x["udid"],x["name"])
+          print(best[1]); print(best[2], best[0], file=sys.stderr)')
+          echo "udid=$UDID" >> "$GITHUB_OUTPUT"
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          xcrun simctl ui "$UDID" appearance dark
+          xcrun simctl status_bar "$UDID" override --time 9:41 --batteryState charged --batteryLevel 100 --cellularBars 4 --wifiBars 3
+          xcrun simctl location "$UDID" set 47.3790,12.6340
+
+      - name: Für Simulator bauen
+        run: |
+          set -o pipefail
+          xcodebuild -project Pistenradar.xcodeproj -scheme Pistenradar -configuration Debug \
+            -destination "id=${{ steps.sim.outputs.udid }}" -derivedDataPath build \
+            CODE_SIGNING_ALLOWED=NO build 2>&1 | tee build.log | grep -E "error:|\*\* BUILD" || true
+          grep -q "\*\* BUILD SUCCEEDED \*\*" build.log
+
+      - name: Screenshots
+        env:
+          UDID: ${{ steps.sim.outputs.udid }}
+        run: |
+          APP=build/Build/Products/Debug-iphonesimulator/Pistenradar.app
+          BID=com.bibuai.pistenradar
+          xcrun simctl install "$UDID" "$APP"
+          xcrun simctl privacy "$UDID" grant location "$BID" || true
+          xcrun simctl privacy "$UDID" grant location-always "$BID" || true
+          xcrun simctl privacy "$UDID" grant motion "$BID" || true
+          mkdir -p shots
+          shot () {
+            name=$1; wait=$2; shift 2
+            xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+            xcrun simctl launch "$UDID" "$BID" -demoData YES -skilineIntroSeen YES "$@"
+            sleep "$wait"
+            xcrun simctl io "$UDID" screenshot "shots/$name.png"
+          }
+          shot 0-warmup 12 -startTab today
+          shot 1-heute 10 -startTab today
+          shot 2-karte 20 -startTab map
+          shot 3-lifte 8 -startTab lifts
+          shot 4-tracker 6 -startTab tracker
+          shot 5-skitag 14 -startTab tracker -openLatestDay YES
+          shot 6-flyover 18 -startTab tracker -openLatestDay YES -openFlyover YES
+          shot 7-mehr 5 -startTab more
+          rm shots/0-warmup.png
+          ls -la shots
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: screenshots
+          path: shots

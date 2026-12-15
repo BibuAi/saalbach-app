@@ -103,6 +103,11 @@ struct DayDetailView: View {
             segments = day.segments
             renderShareCard()
         }
+        .onAppear {
+            if UserDefaults.standard.bool(forKey: "openFlyover") {
+                DispatchQueue.main.asyncAfter(deadline: .now() + 1.5) { showFlyover = true }
+            }
+        }
         .fullScreenCover(isPresented: $showFlyover) {
             FlyoverView(points: points, segments: segments, title: day.title)
         }

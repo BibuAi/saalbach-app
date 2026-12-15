@@ -72,6 +72,10 @@ struct ResortMapView: UIViewRepresentable {
             map.addGestureRecognizer(tap)
         }
         context.coordinator.apply(to: map, parent: self, force: true)
+        if interactive && focus == nil {
+            // Leicht geneigte 3D-Ansicht über dem Glemmtal
+            map.camera = MKMapCamera(lookingAtCenter: ResortGeo.center, fromDistance: 30_000, pitch: 50, heading: 200)
+        }
         return map
     }
 
@@ -239,6 +243,10 @@ struct ResortMapView: UIViewRepresentable {
         }
 
         private func applyFocus(_ focus: MapFocus, map: MKMapView) {
+            if focus.overview {
+                map.setRegion(ResortGeo.overviewRegion, animated: true)
+                return
+            }
             var rect = MKMapRect.null
             if let key = focus.liftKey {
                 for lift in parent.geo.liftsByKey[key] ?? [] {

@@ -9,7 +9,7 @@ struct MapScreen: View {
     @AppStorage("mapShowClosed") private var showClosed = true
     @AppStorage("mapShowHuts") private var showHuts = true
     @State private var selection: MapSelection?
-    @State private var localFocus: MapFocus?
+    @State private var focus: MapFocus?
 
     private var style: MapStyleOption { MapStyleOption(rawValue: styleRaw) ?? .standard }
 
@@ -22,7 +22,7 @@ struct MapScreen: View {
                 showClosed: showClosed,
                 showHuts: showHuts,
                 track: liveTrack,
-                focus: localFocus ?? appState.mapFocus,
+                focus: focus,
                 onSelect: { selection = $0 })
                 .ignoresSafeArea(edges: .top)
 
@@ -35,16 +35,13 @@ struct MapScreen: View {
                     VStack(spacing: 10) {
                         mapButton("location.fill") {
                             if let loc = tracker.lastLocation {
-                                localFocus = .point(loc.coordinate.latitude, loc.coordinate.longitude)
+                                focus = .point(loc.coordinate.latitude, loc.coordinate.longitude)
                             } else {
                                 tracker.startPreviewLocation()
                             }
                         }
                         mapButton("arrow.up.left.and.arrow.down.right") {
-                            localFocus = .point(ResortGeo.center.latitude, ResortGeo.center.longitude)
-                            DispatchQueue.main.asyncAfter(deadline: .now() + 0.05) {
-                                localFocus = nil
-                            }
+                            focus = .overviewFocus
                         }
                     }
                 }
@@ -52,7 +49,13 @@ struct MapScreen: View {
                 .padding(.bottom, 12)
             }
         }
-        .onAppear { tracker.startPreviewLocation() }
+        .onAppear {
+            tracker.startPreviewLocation()
+            if let f = appState.mapFocus { focus = f }
+        }
+        .onChange(of: appState.mapFocus) { _, f in
+            if let f { focus = f }
+        }
         .onDisappear { tracker.stopPreviewLocation() }
         .sheet(item: $selection) { sel in
             SelectionSheet(selection: sel)
