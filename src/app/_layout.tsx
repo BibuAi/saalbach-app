@@ -1,7 +1,8 @@
-import { Stack } from 'expo-router';
+import { router, Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { Platform, Settings } from 'react-native';
 import { startLivePolling } from '@/store/live';
 import { resumeIfNeeded } from '@/store/tracker';
 import { C } from '@/theme';
@@ -13,7 +14,14 @@ export default function RootLayout() {
     startLivePolling();
     resumeIfNeeded().catch(() => {});
     const t = setTimeout(() => SplashScreen.hideAsync().catch(() => {}), 150);
-    return () => clearTimeout(t);
+    // Startargument `-shotRoute /map` (nur Simulator-Screenshots in CI):
+    // springt ohne Deep-Link-Bestätigungsdialog direkt zu einer Route.
+    const shot = Platform.OS === 'ios' ? Settings.get('shotRoute') : undefined;
+    const s = typeof shot === 'string' && shot.startsWith('/') ? setTimeout(() => router.navigate(shot as never), 700) : undefined;
+    return () => {
+      clearTimeout(t);
+      if (s) clearTimeout(s);
+    };
   }, []);
 
   return (

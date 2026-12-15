@@ -66,25 +66,25 @@ jobs:
           xcrun simctl privacy "$UDID" grant location-always "$BID" || true
           xcrun simctl privacy "$UDID" grant motion "$BID" || true
           mkdir -p shots
-          xcrun simctl launch "$UDID" "$BID"; sleep 15
-          xcrun simctl openurl "$UDID" "pistenradar://tracker?demo=1"; sleep 6
-          xcrun simctl terminate "$UDID" "$BID"
+          # Kein `simctl openurl`: das zeigt seit iOS 26 einen Bestätigungsdialog.
+          # Stattdessen Startargument -shotRoute, das die App selbst auswertet.
+          go () { xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
+                  if [ -n "$1" ]; then xcrun simctl launch "$UDID" "$BID" -shotRoute "$1"; else xcrun simctl launch "$UDID" "$BID"; fi; }
+          go ""; sleep 15
+          go "/tracker?demo=1"; sleep 8
           shot () {
-            name=$1; wait=$2; url=$3
-            xcrun simctl terminate "$UDID" "$BID" 2>/dev/null || true
-            xcrun simctl launch "$UDID" "$BID"; sleep 4
-            [ -n "$url" ] && xcrun simctl openurl "$UDID" "$url"
-            sleep "$wait"
+            name=$1; wait=$2; route=$3
+            go "$route"; sleep "$wait"
             xcrun simctl io "$UDID" screenshot "shots/$name.png"
           }
-          shot 1-heute 8 ""
-          shot 2-karte 18 "pistenradar://map"
-          shot 3-route 8 "pistenradar://route?to=v-saalbach"
-          shot 4-lifte 6 "pistenradar://status"
-          shot 5-tracker 6 "pistenradar://tracker"
-          shot 6-skitag 14 "pistenradar://day/latest"
-          shot 7-flyover 20 "pistenradar://flyover/latest"
-          shot 8-wetter 6 "pistenradar://weather"
+          shot 1-heute 10 ""
+          shot 2-karte 20 "/map"
+          shot 3-route 10 "/route?to=v-saalbach"
+          shot 4-lifte 8 "/status"
+          shot 5-tracker 8 "/tracker"
+          shot 6-skitag 14 "/day/latest"
+          shot 7-flyover 22 "/flyover/latest"
+          shot 8-wetter 8 "/weather"
           ls -la shots
 
       - uses: actions/upload-artifact@v4
