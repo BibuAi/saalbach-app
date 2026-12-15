@@ -82,7 +82,8 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${GITHUB_REF_NAME}"
-          NOTES=$(git tag -l --format='%(contents)' "$TAG" | head -20)
+          git fetch --force origin "refs/tags/${TAG}:refs/tags/${TAG}"
+          NOTES=$(git tag -l --format='%(contents:subject)%0a%0a%(contents:body)' "$TAG" | sed '/^-----BEGIN/,$d' | head -20)
           [ -z "$NOTES" ] && NOTES="Pistenradar ${TAG}"
           gh release create "$TAG" Pistenradar.ipa --title "Pistenradar ${TAG}" --notes "$NOTES" || \
             gh release upload "$TAG" Pistenradar.ipa --clobber

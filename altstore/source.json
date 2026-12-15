@@ -55,7 +55,7 @@
           "version": "1.0.0",
           "buildVersion": "5",
           "date": "2026-12-15T21:45:26Z",
-          "localizedDescription": "Screenshots für AltStore, Kamera-Feinschliff\n\nCo-Authored-By: Claude Opus 5.5 <noreply@anthropic.com>",
+          "localizedDescription": "Erste Version: Live-Status aller Lifte/Pisten/Hütten, 3D-Pistenkarte, GPS-Tracker mit Lift-Erkennung, 3D-Flyover, Wetter, Webcams, Skiline, Liquid Glass.",
           "downloadURL": "https://github.com/BibuAi/saalbach-app/releases/download/v1.0.0/Pistenradar.ipa",
           "size": 1119450,
           "minOSVersion": "17.0"
