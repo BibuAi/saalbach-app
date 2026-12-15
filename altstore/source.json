@@ -1,0 +1,28 @@
+{
+  "name": "Pistenradar",
+  "subtitle": "Die bessere App für den Skicircus Saalbach Hinterglemm Leogang Fieberbrunn.",
+  "description": "Inoffizielle Ski-App für Saalbach Hinterglemm: Live-Status aller Lifte, Pisten und Hütten, 3D-Pistenkarte, GPS-Tracker mit Lift-Erkennung, 3D-Flyover deines Skitags, Wetter, Webcams und Skiline.",
+  "iconURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/icon.png",
+  "website": "https://github.com/BibuAi/saalbach-app",
+  "tintColor": "#59C7FF",
+  "featuredApps": ["com.bibuai.pistenradar"],
+  "apps": [
+    {
+      "name": "Pistenradar",
+      "bundleIdentifier": "com.bibuai.pistenradar",
+      "developerName": "BibuAi",
+      "subtitle": "Live-Lifte, 3D-Karte & Ski-Tracker für Saalbach.",
+      "localizedDescription": "• Live-Status aller 70+ Lifte, 150+ Pisten und Hütten im Skicircus\n• 3D-Pistenkarte (Satellit mit echtem Gelände, Topo) – Pisten nach Schwierigkeit, Lifte nach Status, antippen für Details\n• GPS-Tracker: Abfahrten, Höhenmeter, Topspeed, Pisten-km – erkennt automatisch, welchen Lift du fährst\n• 3D-Flyover: fliege deinen Skitag über echtes Gelände nach\n• Höhenprofil, Saisonstatistik, teilbare Story-Karte\n• Wetter Tal & Berg, Neuschnee, 0°-Grenze, 7-Tage-Prognose\n• Webcams & Panomax, Skiline-Anbindung\n• Liquid-Glass-Design (iOS 26), läuft ab iOS 17\n\nInoffiziell – nicht verbunden mit den Bergbahnen.",
+      "iconURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/icon.png",
+      "tintColor": "#59C7FF",
+      "category": "lifestyle",
+      "screenshots": [],
+      "versions": [],
+      "appPermissions": {
+        "entitlements": [],
+        "privacy": {}
+      }
+    }
+  ],
+  "news": []
+}
