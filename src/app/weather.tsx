@@ -28,7 +28,11 @@ export default function WeatherScreen() {
           <Hud>TEMPERATUR °C</Hud>
           <Sparkline values={hours.map((h) => h.temp)} width={width - 68} height={70} baseline={0} color={C.ink} />
           <Hud>NEUSCHNEE CM/H</Hud>
-          <SnowBars values={hours.map((h) => h.snow)} labels={hours.map((h) => time(h.t).slice(0, 2))} width={width - 68} />
+          {hours.some((h) => h.snow > 0.05) ? (
+            <SnowBars values={hours.map((h) => h.snow)} labels={hours.map((h) => time(h.t).slice(0, 2))} width={width - 68} />
+          ) : (
+            <Text style={[T.small, { color: C.ink3, marginTop: 6 }]}>Kein Neuschnee in den nächsten 36 Stunden.</Text>
+          )}
         </Card>
       </Section>
 
@@ -39,7 +43,7 @@ export default function WeatherScreen() {
             const ds = describe(d.code);
             return (
               <View key={d.t} style={[styles.day, i < days.length - 1 && styles.line]}>
-                <Text style={[T.h3, { width: 40 }]}>{i === 0 ? 'Heute' : weekdayShort(d.t)}</Text>
+                <Text style={[T.h3, { width: 58 }]} numberOfLines={1}>{i === 0 ? 'Heute' : weekdayShort(d.t)}</Text>
                 <Icon name={ds.symbol as never} size={20} color={C.ink2} weight="regular" />
                 <View style={{ flex: 1, marginLeft: 10 }}>
                   <Text style={[T.small, { color: C.ink }]} numberOfLines={1}>

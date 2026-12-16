@@ -89,7 +89,7 @@ function LiftList({ lifts, q }: { lifts: Lift[]; q: string }) {
                   right={
                     <View style={{ alignItems: 'flex-end' }}>
                       <Text style={[styles.state, { color: l.status === 'open' ? C.green : l.status === 'closed' ? C.red : C.ink3 }]}>{l.status === 'open' ? 'OFFEN' : l.status === 'closed' ? 'ZU' : '–'}</Text>
-                      {l.closes != null ? <Hud>{`BIS ${clock(l.closes)}`}</Hud> : null}
+                      {l.closes != null && l.status === 'open' ? <Hud>{`BIS ${clock(l.closes)}`}</Hud> : null}
                     </View>
                   }
                   onPress={() => router.push({ pathname: '/lift/[key]', params: { key: l.key } })}

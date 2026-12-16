@@ -116,7 +116,7 @@ function Live() {
     <Card style={styles.mx}>
       <View style={{ alignItems: 'center', paddingTop: 4 }}>
         <SpeedGauge size={size} value={st.recording ? speed : 0} max={100} peak={st.recording ? kmh(s.maxSpeed) : undefined}>
-          <Text style={[T.hero, { fontSize: 64 }]}>{st.recording ? int(speed) : '—'}</Text>
+          <Text style={[T.hero, { fontSize: 64, color: st.recording ? C.ink : C.ink4 }]}>{st.recording ? int(speed) : '0'}</Text>
           <Hud>KM/H</Hud>
           <View style={styles.clock}>
             <Text style={[T.num, { fontSize: 17 }]}>{stopwatch(elapsed)}</Text>

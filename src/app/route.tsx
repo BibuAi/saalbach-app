@@ -7,7 +7,7 @@ import { Icon } from '@/components/Icon';
 import { Button, Card, Chip, Empty, tap } from '@/components/ui';
 import { clock, distance, duration, int, minutesNow } from '@/lib/format';
 import { inResort, type LatLon } from '@/lib/geo';
-import type { LiveData } from '@/lib/live';
+import { typicalClosing, typicalOpening, type LiveData } from '@/lib/live';
 import { PEAKS, VILLAGES, type Leg, type Place } from '@/lib/router';
 import { usePosition } from '@/lib/usePosition';
 import { useLive } from '@/store/live';
@@ -49,7 +49,13 @@ export default function RouteScreen() {
 
   const result = useMemo(() => {
     if (!to || !from) return null;
-    return getRouter().route(from, to, live, { avoidBlack: settings.avoidBlack, startMinutes: minutesNow() });
+    // Außerhalb der Betriebszeit nicht bis morgen früh „warten“, sondern ab Betriebsbeginn planen.
+    const now = minutesNow();
+    const opening = typicalOpening(live?.lifts ?? []) ?? 510;
+    const closing = typicalClosing(live?.lifts ?? []) ?? 990;
+    const offHours = now < opening - 15 || now > closing;
+    const r = getRouter().route(from, to, live, { avoidBlack: settings.avoidBlack, startMinutes: offHours ? opening : now });
+    return r ? { ...r, plannedFrom: offHours ? opening : null } : null;
   }, [to, from, live, settings.avoidBlack]);
 
   const show = () => {
@@ -118,6 +124,12 @@ export default function RouteScreen() {
                     <Meta icon="arrow.down.right" text={`${int(result.descent)} Hm`} />
                     <Meta icon="ruler" text={distance(result.meters)} />
                   </View>
+                  {result.plannedFrom != null ? (
+                    <View style={[styles.warn, { backgroundColor: C.bg }]}>
+                      <Icon name="moon.fill" size={13} color={C.ink3} />
+                      <Text style={[T.small, { flex: 1, color: C.ink2 }]}>Lifte gerade geschlossen – geplant ab Betriebsbeginn {clock(result.plannedFrom)}</Text>
+                    </View>
+                  ) : null}
                   {result.warnings.map((w) => (
                     <View key={w} style={styles.warn}>
                       <Icon name="exclamationmark.triangle.fill" size={13} color={C.amber} />
