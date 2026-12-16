@@ -62,6 +62,15 @@
       ],
       "versions": [
         {
+          "version": "2.0.0",
+          "buildVersion": "10",
+          "date": "2026-12-16T01:27:11Z",
+          "localizedDescription": "Version 2: komplett neu als Expo-App im hellen Saalbach-Look. Pisten-Navigation mit Live-Sperren (Heimweg, Route zu Hütte/Gipfel/Ort), Live-Status aller Lifte, Pisten und Hütten, Karte mit 2D/3D/Satellit, Tracker mit Lift-Erkennung und 3D-Flug, Wetter nach Höhenlage, Webcams, Skiline.",
+          "downloadURL": "https://github.com/BibuAi/saalbach-app/releases/download/v2.0.0/Pistenradar.ipa",
+          "size": 13758972,
+          "minOSVersion": "16.4"
+        },
+        {
           "version": "1.0.0",
           "buildVersion": "5",
           "date": "2026-12-15T21:45:26Z",
@@ -74,8 +83,10 @@
       "appPermissions": {
         "entitlements": [],
         "privacy": {
-          "NSLocationWhenInUseUsageDescription": "Pistenradar zeigt deine Position auf der Pistenkarte und zeichnet deinen Skitag auf (Strecke, Höhenmeter, Liftfahrten, Topspeed). Die Daten bleiben auf deinem iPhone.",
-          "NSMotionUsageDescription": "Pistenradar nutzt den Luftdrucksensor für genauere Höhenmeter beim Tracking."
+          "NSLocationAlwaysAndWhenInUseUsageDescription": "Damit der Tracker deinen Skitag auch bei gesperrtem Bildschirm aufzeichnet.",
+          "NSLocationAlwaysUsageDescription": "Allow Pistenradar to access your location",
+          "NSLocationWhenInUseUsageDescription": "Pistenradar zeigt deine Position auf der Karte, findet den schnellsten Weg und zeichnet deinen Skitag auf.",
+          "NSMotionUsageDescription": "Der Höhenmesser (Barometer) macht die Höhenmeter deines Skitags genauer."
         }
       }
     }
