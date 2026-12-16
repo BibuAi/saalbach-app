@@ -30,22 +30,32 @@
           "height": 2622
         },
         {
-          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/5-skitag.png",
+          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/3-route.png",
           "width": 1206,
           "height": 2622
         },
         {
-          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/6-flyover.png",
+          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/6-skitag.png",
           "width": 1206,
           "height": 2622
         },
         {
-          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/3-lifte.png",
+          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/7-flyover.png",
           "width": 1206,
           "height": 2622
         },
         {
-          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/4-tracker.png",
+          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/4-lifte.png",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/5-tracker.png",
+          "width": 1206,
+          "height": 2622
+        },
+        {
+          "imageURL": "https://raw.githubusercontent.com/BibuAi/saalbach-app/main/altstore/screenshots/8-wetter.png",
           "width": 1206,
           "height": 2622
         }
